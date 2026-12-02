@@ -2,7 +2,7 @@ name: End-to-end
 
 # The end-to-end tests: the app in a browser, talking to the local server (LOCAL_DEVELOPMENT.md, "End-to-end tests").
 # Runs every night, when started by hand, and on pull requests with the `e2e` label. Not part of CI: it takes minutes,
-# and a person reads the result, not the merge button.
+# and a person reads the result, not the merge button. A nightly run that fails opens an issue (job `notify`).
 on:
   schedule:
     - cron: '0 3 * * *'
@@ -38,7 +38,10 @@ jobs:
 
       # Chrome is on the runner image. -Pe2e builds the app for the local server, starts the server and enables the
       # end-to-end specs. The other browser tests run too.
+      # The time limit is on this step, not only on the job. A step that runs out of time fails. A job that runs out
+      # of time is cancelled, and `notify` does not report a cancelled run.
       - name: End-to-end tests
+        timeout-minutes: 30
         run: ./gradlew :composeApp:wasmJsBrowserTest -Pe2e
 
       - name: Test results and the local server's log
@@ -51,3 +54,33 @@ jobs:
             composeApp/build/reports/tests/wasmJsBrowserTest
             composeApp/build/e2e/local-server.log
           if-no-files-found: warn
+
+  # A nightly run that failed: tell the repository's owner. GitHub's own e-mail for failed runs is one setting for
+  # the whole account. This works for this repository alone: the issue mentions the owner and is assigned to them, and
+  # GitHub sends an e-mail for both. While the issue is open, a later failure adds a comment to it. Close the issue by
+  # hand when the tests pass again.
+  notify:
+    needs: e2e
+    # Only a failed run. A run that someone cancelled, or that a run started by hand pushed out, is not a failure.
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only this job may write issues. The job that runs the tests may not.
+    permissions:
+      issues: write
+    steps:
+      - name: Open the issue, or add a comment to the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The nightly end-to-end tests fail
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="@$OWNER the nightly end-to-end run failed: $RUN_URL"
+          open=$(gh issue list --state open --limit 200 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body" --assignee "$OWNER"
+          fi

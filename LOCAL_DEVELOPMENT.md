@@ -160,7 +160,8 @@ resources) and `Flows.kt` (the steps many specs share: sign in, create a band, i
 story: a first event, a bandmate who joins, a settlement from each side, two members who settle together, the band
 fund, a viewer, a band set to be deleted, the PDF export. Another user is another sign-in in the same browser. They
 take minutes, so they are not part of `check` and CI. The *End-to-end* workflow runs them every night, when started by
-hand, and on pull requests with the `e2e` label.
+hand, and on pull requests with the `e2e` label. A nightly run that fails opens an issue for the repository's owner,
+so GitHub sends them an e-mail. While that issue is open, a later failure adds a comment to it. Close it by hand.
 
 ```sh
 ./gradlew :composeApp:wasmJsBrowserTest -Pe2e                         # all
