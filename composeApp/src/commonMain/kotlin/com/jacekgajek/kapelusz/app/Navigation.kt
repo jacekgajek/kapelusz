@@ -185,6 +185,7 @@ internal fun Navigation(runtime: AppRuntime, state: BandState.Ready, navControll
                     val invites = session.invitesApi
                     val bandId = session.band.id
                     RosterViewModel(
+                        sendChanges = session::sendChanges,
                         invitesOf = { invites.invites(bandId).invites },
                         createInvite = { memberId, role -> invites.createInvite(bandId, memberId, role) },
                         revokeInvite = { invites.revokeInvite(bandId, it) },

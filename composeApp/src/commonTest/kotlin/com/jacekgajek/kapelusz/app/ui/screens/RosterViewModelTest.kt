@@ -47,6 +47,9 @@ class RosterViewModelTest :
         var invitesFail = false
         var created = 0
 
+        // What went to the server, in order.
+        val calls = mutableListOf<String>()
+
         beforeTest { Dispatchers.setMain(UnconfinedTestDispatcher()) }
         afterTest { Dispatchers.resetMain() }
 
@@ -63,8 +66,13 @@ class RosterViewModelTest :
         fun band(repository: BandRepository): Band = repository.state.value.shouldBeInstanceOf<BandState.Ready>().band
 
         fun roster() = RosterViewModel(
-            invitesOf = { if (invitesFail) error("offline") else invites.toList() },
+            sendChanges = { calls += "changes" },
+            invitesOf = {
+                calls += "invites"
+                if (invitesFail) error("offline") else invites.toList()
+            },
             createInvite = { memberId, role ->
+                calls += "create"
                 InviteInfo("CODE${created++}", "band", memberId, role, expiresAt = 0).also { invites += it }
             },
             revokeInvite = { code -> invites.removeAll { it.code == code } },
@@ -133,6 +141,23 @@ class RosterViewModelTest :
             invitesFail = true
             roster.reloadInvites()
             roster.invitesFailed shouldBe true
+        }
+
+        expect("this device's changes go to the server before every invite call") {
+            val repository = repository(coroutineTestScope)
+            val roster = roster()
+
+            roster.reloadInvites()
+            withClue("a new band is on the server before its invites are asked for") { calls shouldBe listOf("changes", "invites") }
+
+            calls.clear()
+            roster.open(member(repository, "bob"), "user-alice", inviteKnown = true)
+            val form = roster.dialog.shouldBeInstanceOf<RosterDialog.OfMember>().form
+
+            form.create(repository.state.value.shouldBeInstanceOf<BandState.Ready>().view).shouldBeNull()
+            withClue("a member just added is on the server before their invite is made; then the list loads again") {
+                calls shouldBe listOf("changes", "create", "changes", "invites")
+            }
         }
 
         expect("the member from the route opens once only") {

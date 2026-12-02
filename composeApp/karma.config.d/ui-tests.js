@@ -11,6 +11,7 @@ if (resources) {
 config.client = Object.assign({}, config.client, { mocha: Object.assign({}, (config.client || {}).mocha, { timeout: 60000 }) });
 // 3. English strings whatever the machine's language: the tests assert on them.
 Object.values(config.customLaunchers || {}).forEach(launcher => { launcher.flags = (launcher.flags || []).concat("--lang=en-US"); });
+// 5 is at the end of this file.
 // 4. End-to-end specs (-Pe2e, see LOCAL_DEVELOPMENT.md). The page reads the local server's address from Karma's client
 //    config (window.__karma__.config). Without it the specs are skipped. A whole scenario needs more time than a smoke
 //    test. KAPELUSZ_E2E_SPEC names the one spec to run (-Pe2e.spec).
@@ -21,3 +22,8 @@ if (e2eApi) {
     // A step may wait 30 s and say nothing. Karma gives up on a silent browser after 30 s. Give it more time.
     config.browserNoActivityTimeout = 600000;
 }
+// 5. `--tests` (the IDE's gutter icon uses it). Kotest's Gradle plugin puts the names into KOTEST_INCLUDE_PATTERN.
+//    Kotest reads that variable from its own process. A browser page has no process, so Karma hands the names over
+//    in its client config. OneSpecFilter.kt reads them there.
+const includePattern = process.env.KOTEST_INCLUDE_PATTERN;
+if (includePattern) config.client = Object.assign({}, config.client, { kotestIncludePattern: includePattern });

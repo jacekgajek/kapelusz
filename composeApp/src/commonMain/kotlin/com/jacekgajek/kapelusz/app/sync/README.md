@@ -259,7 +259,8 @@ syncs anyway.
 
 ### Rounds the loop does not own
 
-- `syncNow()` runs one round by hand (the history screen does, before reading the server's log). Its outcome still goes
+- `syncNow()` runs one round by hand (the history screen does, before reading the server's log; the band members
+  screen does through `sendNow(bandId)`, before an invite call, and only when the band has something to send). Its outcome still goes
   through `RoundDone`: what blocks every round (sign in again, update) blocks the loop too; otherwise the loop goes on.
 - `syncAll()` is the **background** round (Android's `BackgroundSyncWorker`, scheduled when the app leaves the screen
   with unsent work; and an event link looking for its band): every band the user belongs to is pushed and pulled, bands

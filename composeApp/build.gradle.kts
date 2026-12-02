@@ -36,7 +36,10 @@ fun headlessChrome(): String? {
 // End-to-end tests (-Pe2e, see LOCAL_DEVELOPMENT.md). The browser tests then run against a local server.
 // The server starts with this build. The whole build is compiled for that server, with development sign-in.
 // That is the same build as scripts/local-dev.sh makes.
-val e2e = providers.gradleProperty("e2e").isPresent
+// The IDE's gutter icon runs a spec with `--tests <class>`. It cannot add -Pe2e. So an end-to-end spec named on the
+// command line turns the flag on.
+val e2eSpecNamed = gradle.startParameter.taskRequests.any { request -> request.args.any { "kapelusz.app.e2e." in it } }
+val e2e = providers.gradleProperty("e2e").isPresent || e2eSpecNamed
 val e2ePort = 8787
 val e2eApiUrl = "http://localhost:$e2ePort"
 
@@ -207,7 +210,8 @@ kotlin {
                 // The end-to-end specs need the local server. karma.config.d/ui-tests.js tells the page that it is there.
                 if (e2e) {
                     environment("KAPELUSZ_E2E_API", e2eApiUrl)
-                    // Run one spec only. Give part of its class name, e.g. -Pe2e.spec=VatRateTest. The other specs are skipped.
+                    // Run one spec only. Give part of its class name, e.g. -Pe2e.spec=FirstEvent. All other specs are skipped,
+                    // the ordinary browser tests too.
                     val spec = providers.gradleProperty("e2e.spec")
                     spec.orNull?.let { environment("KAPELUSZ_E2E_SPEC", it) }
                     // Gradle does not see the environment as an input. Declare the spec, so another spec is a new run.

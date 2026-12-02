@@ -65,6 +65,11 @@ class BandSession(val state: BandState.Ready, private val runtime: AppRuntime) {
     suspend fun syncNow() {
         runtime.sync.syncNow()
     }
+
+    /** Sends this band's unsent changes now and waits for the answer, see [SyncEngine.sendNow]. */
+    suspend fun sendChanges() {
+        runtime.sync.sendNow(band.id)
+    }
 }
 
 @Composable
