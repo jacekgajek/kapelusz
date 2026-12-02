@@ -27,14 +27,14 @@ private fun karmaE2eSpec(): JsString? = js("window.__karma__?.config?.kapeluszE2
  */
 internal val e2eApi: String? = karmaE2eApi()?.toString()
 
-private val e2eSpec: String? = karmaE2eSpec()?.toString()
+/** Part of the name of the one spec to run. Null means all. `OneSpecFilter.kt` skips the others. */
+internal val e2eSpec: String? = karmaE2eSpec()?.toString()
 
 /** The spec that runs now. A failure message says how to rerun it. */
 internal var currentSpec: String = ""
 
 /**
- * One test of an end-to-end spec. It is skipped without a local server. It is also skipped when `-Pe2e.spec` names
- * another spec.
+ * One test of an end-to-end spec. It is skipped without a local server.
  *
  * The app starts the way `Main.kt` starts it: the browser's storage, a real HTTP client, the API URL compiled into the
  * app. With `-Pe2e` that URL is the local server. The app starts signed out. [test] drives it through its [Screen].
@@ -42,8 +42,7 @@ internal var currentSpec: String = ""
  */
 internal fun ExpectSpecRootScope.e2e(name: String, test: suspend Screen.() -> Unit) {
     val spec = this::class.simpleName.orEmpty()
-    val enabled = e2eApi != null && (e2eSpec == null || spec.contains(e2eSpec, ignoreCase = true))
-    expect(name).config(enabled = enabled) {
+    expect(name).config(enabled = e2eApi != null) {
         currentSpec = spec
         composeUiTest {
             val runtime = e2eRuntime()

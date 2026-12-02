@@ -202,6 +202,17 @@ class SyncEngine(
         return result == SyncStatus.SYNCED
     }
 
+    /**
+     * Sends [bandId]'s unsent changes now and waits for the server's answer. For a call that needs the server to know
+     * them first, e.g. an invite for a member just added. It runs a whole round, like [syncNow]. It does nothing when
+     * the band has nothing to send, or when the server refuses what it has (a stuck band).
+     *
+     * A change held back for its Undo snackbar stays, and so does every change made after it.
+     */
+    suspend fun sendNow(bandId: Id) {
+        if (bandId in bands.bandsToPush() - round.stuck.value.keys) syncNow()
+    }
+
     /** The round under the lock; null when none may run (waiting for the user to sign in again, or to update the app). */
     private suspend fun runRound(): SyncStatus? = runLock.withLock {
         // Waiting for the user to sign in again: retrying would only repeat silent renewal attempts (and on the web

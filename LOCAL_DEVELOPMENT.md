@@ -167,6 +167,17 @@ hand, and on pull requests with the `e2e` label.
 ./gradlew :composeApp:wasmJsBrowserTest -Pe2e -Pe2e.spec=FirstEvent   # one spec, by part of its class name
 ```
 
+With `-Pe2e.spec` nothing else runs: the other end-to-end specs and the ordinary browser tests are skipped
+(`OneSpecFilter.kt`). The flag works only next to `-Pe2e`.
+
+`--tests` works for the browser tests too, with a full name: a package, a spec class, or a test in it. This is what
+the IDE's gutter icon next to a spec uses, for Run and for Debug. An end-to-end spec named this way turns `-Pe2e` on
+by itself:
+
+```sh
+./gradlew :composeApp:wasmJsBrowserTest --tests 'com.jacekgajek.kapelusz.app.e2e.FirstEventTest'
+```
+
 When a step finds nothing, the test fails with: the steps so far (how to get there by hand), the words on screen at
 that moment with what each field holds, the command to rerun this one spec, and last the semantics tree. The test
 report is in `composeApp/build/reports/tests/wasmJsBrowserTest/`.

@@ -41,8 +41,12 @@ data class RosterLists(val active: List<Member>, val archived: List<Member>, val
 /**
  * The band members screen: the invites for leaders, the search, the former members' fold, and the
  * dialog open on top. Scoped to the screen's back-stack entry.
+ *
+ * The server must know the band before it lists the invites, and a member before it makes their invite. So
+ * [sendChanges] runs before both calls. It sends what this device changed and waits for the answer.
  */
 class RosterViewModel(
+    private val sendChanges: suspend () -> Unit,
     private val invitesOf: suspend () -> List<InviteInfo>,
     private val createInvite: suspend (memberId: String, Role) -> InviteInfo,
     private val revokeInvite: suspend (code: String) -> Unit,
@@ -61,7 +65,10 @@ class RosterViewModel(
 
     fun reloadInvites() {
         viewModelScope.launch {
-            runSuspendCatching { invitesOf() }
+            runSuspendCatching {
+                sendChanges()
+                invitesOf()
+            }
                 .onSuccess {
                     invites = it
                     invitesFailed = false
@@ -93,8 +100,15 @@ class RosterViewModel(
 
     /** Opens [member]'s dialog; a leader's with everything, anyone else's with the share and settling together. */
     fun open(member: Member, myUserId: String, inviteKnown: Boolean) {
-        val form = MemberForm(member.id, member, myUserId, inviteOf(member.id), inviteKnown, createInvite, revokeInvite, ::reloadInvites)
+        val invite = inviteOf(member.id)
+        val form = MemberForm(member.id, member, myUserId, invite, inviteKnown, ::createInviteOnServer, revokeInvite, ::reloadInvites)
         dialog = RosterDialog.OfMember(form)
+    }
+
+    /** A member added a moment ago may not be on the server yet. They go there first. */
+    private suspend fun createInviteOnServer(memberId: String, role: Role): InviteInfo {
+        sendChanges()
+        return createInvite(memberId, role)
     }
 
     /**
